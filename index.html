@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Muse Video — 视频创作虚拟剧组引擎</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#141c30; --line:#27344e; --ink:#f4f7ff; --muted:#a9b5ca; --accent:#93c5fd; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(ellipse at 20% 0%,#17294a 0,transparent 45%),var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { width:min(1080px,92vw); margin:0 auto; padding:42px 0 64px; }
+    .hero { padding:32px 0 28px; }
+    .eyebrow { color:#8fb8f7; text-transform:uppercase; letter-spacing:.14em; font-size:.78rem; font-weight:700; }
+    h1 { margin:.35rem 0 .8rem; font-size:clamp(2.2rem,7vw,4.2rem); line-height:1.08; letter-spacing:-.04em; }
+    .lead { max-width:760px; color:#cad5e8; font-size:1.12rem; }
+    .notice { margin:24px 0; padding:16px 18px; border:1px solid #496283; border-left:4px solid #93c5fd; border-radius:12px; background:#111b2d; color:#d6e1f2; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+    a.button { display:inline-block; color:#08111f; background:var(--accent); border-radius:10px; padding:10px 15px; text-decoration:none; font-weight:700; }
+    a.button.secondary { color:var(--ink); background:#1c2940; border:1px solid var(--line); }
+    h2 { margin:38px 0 14px; font-size:1.45rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(235px,1fr)); gap:16px; }
+    .card { overflow:hidden; border:1px solid var(--line); border-radius:16px; background:linear-gradient(160deg,#17223a,#111827); }
+    .card img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#0d1424; }
+    .card .body { padding:17px; }
+    .card h3 { margin:0 0 6px; font-size:1.06rem; }
+    .card p { margin:0 0 12px; color:var(--muted); font-size:.94rem; }
+    .card a { color:#a8ceff; font-weight:650; text-decoration:none; }
+    .links { display:flex; flex-wrap:wrap; gap:12px 20px; padding:16px 18px; border:1px solid var(--line); border-radius:14px; background:#111827; }
+    .links a { color:#a8ceff; text-decoration:none; }
+    footer { margin-top:38px; padding-top:18px; border-top:1px solid var(--line); color:#8492aa; font-size:.9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="eyebrow">Virtual film-crew engine · v0.36.7</div>
+    <h1>Muse Video</h1>
+    <p class="lead">把一个视频创意推进成可执行的前期策划包：剧本、分镜、美术方向、提示词和下游模型调用说明。内置 38 个案例技法库与六角色创作流程。</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/LuoJiangYong/muse-video-skill">查看 GitHub 源仓库</a>
+      <a class="button secondary" href="README.md">项目说明</a>
+      <a class="button secondary" href="SKILL.md">Skill 入口文件</a>
+    </div>
+  </header>
+
+  <div class="notice"><strong>部署说明：</strong>本站提供仓库文档与静态演示预览，不是视频生成/渲染服务；实际生图、生视频和合成需要接入下游工具。</div>
+
+  <h2>项目演示</h2>
+  <section class="grid" aria-label="项目演示">
+    <article class="card">
+      <img src="docs/images/gallery-01-storyboard-overview.jpg" alt="分镜总览示例" loading="lazy">
+      <div class="body"><h3>分镜总览</h3><p>19 个镜头的网格分镜，每格附描述、机位、VFX 和审核状态。</p><a href="docs/preview/guangdong-slipper/exports/storyboard.html">打开分镜预览 →</a></div>
+    </article>
+    <article class="card">
+      <img src="docs/images/gallery-03-compilation-preview.jpg" alt="模型编译预览示例" loading="lazy">
+      <div class="body"><h3>模型编译预览</h3><p>六段式提示词、多模态素材映射与调用指令的示例。</p><a href="docs/preview/guangdong-slipper/exports/compilation-preview.html">打开编译预览 →</a></div>
+    </article>
+    <article class="card">
+      <img src="docs/images/gallery-04-script-literary.jpg" alt="文学剧本示例" loading="lazy">
+      <div class="body"><h3>文学剧本</h3><p>按标准剧本格式呈现标题页、场景和旁白。</p><a href="docs/preview/guangdong-slipper/exports/script-literary.html">打开剧本预览 →</a></div>
+    </article>
+    <article class="card">
+      <img src="docs/images/gallery-06-reference-deconstruction.jpg" alt="参考视频拆解示例" loading="lazy">
+      <div class="body"><h3>参考视频拆解</h3><p>拉片表展示镜头、光影、运镜、节奏、声音与技法。</p><a href="docs/preview/guangdong-slipper/reference/shotlist_v1.html">打开拆解示例 →</a></div>
+    </article>
+  </section>
+
+  <h2>仓库资源</h2>
+  <nav class="links" aria-label="仓库资源">
+    <a href="references/cases/INDEX.md">38 个案例索引</a>
+    <a href="assets/examples/">完整项目示例</a>
+    <a href="https://github.com/LuoJiangYong/muse-video-skill/tree/main/scripts">导出与校验脚本</a>
+    <a href="https://github.com/LuoJiangYong/muse-video-skill/blob/main/LICENSE">MIT 许可证</a>
+  </nav>
+
+  <footer>静态只读预览 · 源码与更新以 <a href="https://github.com/LuoJiangYong/muse-video-skill" style="color:#a8ceff">GitHub 仓库</a> 为准。</footer>
+</main>
+</body>
+</html>
