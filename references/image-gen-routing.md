@@ -1,9 +1,9 @@
 # 生图模型路由与适配 — Image-Gen Routing
 
-> **角色**：生图模型选择与参数适配中枢 —— 选择流程 + 适配章节（每模型一节，标题即注册）+ 参考图注入规则。首次生图前决定「用哪个模型、带哪些参考图、什么参数」。
-> **边界**：本文件定义选择与参数规范（含已验证命令模板）；实际生图调用由 Agent 在 Phase 3.5 / 6 / 7 序列中执行（调用用户配置的工具）。不持有执行逻辑。
+> **角色**：生图模型选择与参数规范中枢 —— 选择流程 + 适配章节（每模型一节，标题即注册）+ 参考图注入规范。首次生图前决定「用哪个模型、带哪些参考图、什么参数」；不执行生成调用。
+> **边界**：本文件只定义模型/参数选择与规范（含命令模板），不持有执行逻辑、不调用生成服务。Phase 3.5 / 6 中若确有生图，须将其标为独立执行步骤，由获授权的工具在用户确认后运行；不是路由动作，也不能把路由成功说成图片已生成。
 > **被依赖**：`pipelines/default.md`（Phase 3 步骤 4 / 3.5 / 6 步骤 5 / 7 选项 C）
-> **宪法位置**：`references/image-gen-routing.md` — 交叉关注点，放 references 根目录（镜像 `model-compiler.md` 的多模型适配模式）。
+> **宪法位置**：`references/image-gen-routing.md` — 交叉关注点，放 references 根目录（镜像 `model-compiler.md` 的多模型适配模式）。 详细责任及“编译与执行分离”边界见 `references/generation-boundaries.md`。
 > **最后更新**：2026-09-29 | v0.33.0
 
 ---
@@ -43,7 +43,7 @@
 
 ## 参考图注入规则
 
-> 生成时从顶层 `file_registry` 选择参考图注入（用途 → 参考图映射）；本地文件形式统一 `file://D:/<正斜杠路径>`（Seedream 见 §适配；其他模型按各自章节）。
+> 独立生成执行步骤从顶层 `file_registry` 选择参考图注入（用途 → 参考图映射）；本节只规范映射，不执行注入或生成。本地文件形式统一 `file://D:/<正斜杠路径>`（Seedream 见 §适配；其他模型按各自章节）。
 
 | 生成用途 | 注入的参考图 | 强度建议 |
 |---------|-------------|---------|
@@ -56,7 +56,7 @@
 - **强度映射**：`file_registry.weight` 为**视频侧**（Seedance reference_image_weight）语义；生图侧强度按各模型自己的能力参数映射（Seedream 无显式强度参数——经提示词措辞控制；ComfyUI 用 IP-Adapter weight）。**不得混用权重数值**。
 - **模型不支持参考图输入** → 降级纯文字 prompt + 显式警告「模型不支持参考图，角色/场景一致性降级」。
 - **引用纪律**：注入的 refs 适用 `references/reference-image-over-text.md`（不重述、不转述）。
-- **登记回写**：生成产物按 `pipelines/default.md` 序列登记顶层 `file_registry`（`source: "generated"`；批次 F1 起属门禁选定资产范围的产物追加 `asset` 三键，协议见 `references/reference-image-over-text.md` §资产引用协议）；本 panel 用了哪些 refs 记录到 `storyboard[].refs_used`。
+- **登记回写**：仅在独立生成执行器已确认生成成功并提供可访问产物后，才按 `pipelines/default.md` 序列登记顶层 `file_registry`（`source: "generated"`；批次 F1 起属门禁选定资产范围的产物追加 `asset` 三键，协议见 `references/reference-image-over-text.md` §资产引用协议）；本 panel 用了哪些 refs 记录到 `storyboard[].refs_used`。
 
 ---
 

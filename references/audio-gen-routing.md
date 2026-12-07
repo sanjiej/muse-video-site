@@ -1,9 +1,9 @@
 # 音频生成路由与适配 — Audio-Gen Routing
 
-> **角色**：音频路线选择与适配中枢 —— 路线询问 + 适配章节（每模型一节，标题即注册）+ 音轨登记规则。声音方向定稿后决定「音频怎么出、用哪个模型、如何交付」。
-> **边界**：本文件定义选择与规范；**执行边界 = 仅编译指令，不代生成**（2026-09-29 裁定）——实际生成由用户/下游工具执行。不持有执行逻辑。
+> **角色**：音频路线选择与参数规范中枢 —— 路线询问 + 适配章节（每模型一节，标题即注册）+ 音轨登记规则。声音方向定稿后规划「音频怎么出、用哪个模型、如何交付」；不执行音频生成。
+> **边界**：本文件只定义选择与规范、不持有执行逻辑；编译边界也仅产出指令、不代生成。实际音频调用必须由用户或另行明确授权的下游执行器完成，并以执行回执及实际音轨核验。
 > **被依赖**：`pipelines/default.md`（Phase 5 步骤 3b 路线询问 / Phase 7.5 步骤 7b 模型引导）
-> **宪法位置**：`references/audio-gen-routing.md` — 交叉关注点，放 references 根目录（镜像 `image-gen-routing.md` / `model-compiler.md` 的适配模式）。
+> **宪法位置**：`references/audio-gen-routing.md` — 交叉关注点，放 references 根目录（镜像 `image-gen-routing.md` / `model-compiler.md` 的适配模式）。 详细责任及“编译与执行分离”边界见 `references/generation-boundaries.md`。
 > **最后更新**：2026-09-29 | v0.35.1
 
 ---
@@ -47,7 +47,7 @@
 | 配音（旁白/对白） | `audio_vo_<seq>` | 逐句/逐段产物；参数来自 `sound.narration` |
 | 音效 | `audio_sfx_<slug>` | 素材库获取或生成；关键词来自 `sound.sfx_notes` |
 
-- 全部登记 `asset` 键：`{asset_type: "audio", asset_id: "audio_<slug>", is_canonical: …}`；`source` 按来源填（`generated` / `search` / `user`）
+- 只有独立执行器实际产出且产物可访问时才登记音轨；路线、生成指令或 `PENDING` 不是已生成音频。全部登记 `asset` 键：`{asset_type: "audio", asset_id: "audio_<slug>", is_canonical: …}`；`source` 按来源填（`generated` / `search` / `user`）
 - **对轨纪律**：AI 视频时长不精确 → 音轨按「段落级」制作，交付后按实际时长裁切 / loop（**不承诺帧级同步**）
 
 ---
@@ -69,7 +69,7 @@
 | 商用授权 | ⚠️ **必查**：按 MiniMax 服务条款核实商用范围与署名要求（`aigc_watermark` 默认关闭） |
 | 实测状态 | 📄 文档核实·未实测——**专项试跑（最小成本 1 段）通过后升级 ✅** |
 
-调用示例（官方文档）：
+以下仅为下游执行器/用户使用的调用格式示例，不由本路由或 Model Compiler 运行；示例不代表已生成音频。
 
 ```bash
 curl --request POST \
@@ -84,7 +84,7 @@ curl --request POST \
   }'
 ```
 
-> 段落级纪律：接口单次生成整曲——按 §音轨登记规则 生成后按 scene 段落切分 / 对轨（不承诺帧级同步）。
+> 段落级纪律：接口单次生成整曲——由独立执行器实际生成后，按 §音轨登记规则按 scene 段落切分 / 对轨（不承诺帧级同步）。
 > 衔接：`model-compiler.md` §音频编译 按路线产出「音频生成指令 + 对轨指引」；本节参数已回填（2026-09-29），试跑后升级 ✅。
 
 ---

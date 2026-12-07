@@ -1,8 +1,8 @@
 # Model Compiler（模型编译器）
 
-> **角色**：读取 Project State 中所有创意角色的产出，编译为目标 AI 视频模型的调用指令。不执行网络请求，不修改上游数据。
-> **边界声明**：本编译器产出模型调用指令**文本**（CLI 命令或 API JSON）。实际执行由 `volcengine-ark` skill 或用户手动完成。编译器是格式转换层，不是执行层。
-> **宪法位置**：`references/model-compiler.md` — 交叉关注点，非创意角色，放在 references 根目录。
+> **角色**：只读读取 Project State 中已批准的创意角色产出，编译为目标 AI 视频模型的调用指令。不执行网络请求，不修改上游数据，也不运行所编译的调用指令。
+> **边界声明**：本编译器只产出模型调用指令**文本**（CLI 命令或 API JSON），实际执行与媒体生成均在编译边界之外，由用户或另行明确授权的下游执行器完成并以回执核验。编译器是格式转换层，不是执行层。
+> **宪法位置**：`references/model-compiler.md` — 交叉关注点，非创意角色，放在 references 根目录。 详细责任及“编译与执行分离”边界见 `references/generation-boundaries.md`。
 > **最后更新**：2026-09-29 | v0.35.0
 
 ---
@@ -86,7 +86,7 @@
 
 ## 模型选择（编译前置）
 
-> **定位**：编译策略取决于目标模型（Seedance 用 ACT 分幕 + match 语法，其他模型 prompt 结构不同）——必须先定模型、再编译。执行时机：Phase 7 子步骤 6.5（见 default.md）。
+> **定位**：编译策略取决于目标模型（Seedance 用 ACT 分幕 + match 语法，其他模型 prompt 结构不同）——必须先定模型、再编译。选择发生在 Phase 7 子步骤 6.5（见 default.md）；此处的“执行时机”仅指选择/编译步骤，不指运行模型调用或生成媒体。
 
 ### 已适配模型
 
@@ -145,7 +145,7 @@
 
 ## 干跑验证清单
 
-编译完成后、执行前，逐项检查：
+编译完成后、任何下游执行器运行前，逐项检查；本清单是静态干跑核对，不会提交命令或生成媒体：
 
 - [ ] 所有 camera 术语在翻译表中有对应（或标记 `[TRANSLATION_AMBIGUITY]`）
 - [ ] 所有 image_ref file_id 在 file_registry 中可查
@@ -375,13 +375,13 @@ Seedance 2.0 每镜最多 5 张 `image_ref`。根据项目类型自动选择分�
 
 ## 音频编译（批次 F3 / v0.35.0）
 
-> 按 `audio_gen.route` 分支编译（路线选择见 `references/audio-gen-routing.md`）；**执行边界 = 仅编译指令、不代生成**（2026-09-29 裁定）——实际生成由用户/下游执行；与宪法「不生成实际音频」边界一致。
+> 按 `audio_gen.route` 分支编译（路线选择见 `references/audio-gen-routing.md`）；**只输出指令、不代生成**（2026-09-29 裁定）——实际生成由用户/独立授权的下游执行器执行；与 `references/generation-boundaries.md` 的“编译与执行分离”一致。
 
-1. `route: "native"` → arkcli 命令已含 `--generate-audio`（Seedance 音画同步；无需额外产出）
+1. `route: "native"` → arkcli 命令文本可含 `--generate-audio`（Seedance 音画同步）；此处只编译命令，不运行命令、不产生音频
 2. `route: "external"` / `"mixed"` → 产出「音频生成指令 + 对轨指引」：音乐（sound.music_style → 音乐模型 prompt；段落级切分清单 `audio_gen.music.segments`）、配音（`sound.narration` 参数 + 台词清单 → TTS 调用指引）、音效（`sound.sfx_notes` → 素材库关键词）；附「按实际视频时长对轨」提示（不承诺帧级同步）
 3. `route: "none"` → 跳过
-4. 编译完成后按 `audio-gen-routing.md` §音频路线选择 第 3 条，询问引导用户选定音乐/配音模型（首批音乐适配：MiniMax Music 3.0；配音规划：火山方舟——专项待开）
-5. 音轨产物（生成后）登记顶层 `file_registry`：`asset_type: "audio"`、`asset_id: "audio_<slug>"`（协议见 `references/reference-image-over-text.md` §资产引用协议）
+4. 编译完成后按 `audio-gen-routing.md` §音频路线选择 第 3 条，询问引导用户选定音乐/配音模型；该模型选择不代表调用已执行（首批音乐适配：MiniMax Music 3.0；配音规划：火山方舟——专项待开）
+5. 仅在独立执行器返回且核验实际音轨后，才登记顶层 `file_registry`：`asset_type: "audio"`、`asset_id: "audio_<slug>"`（协议见 `references/reference-image-over-text.md` §资产引用协议）
 
 ---
 
@@ -488,7 +488,7 @@ shot_S03: first_frame_ref = storyboard_S03.png
 
 1. **Prompt 编译模板**：从 Project State 的哪些字段映射到模型的 prompt 格式（如 Seedance 的六段式、Kling 的自由文本）
 2. **多模态引用映射**：模型的参考图 API 如何对接 `multimodal_refs` 字段（如 Seedance 的 `image_ref + weight`、Kling 的首帧/尾帧上传）
-3. **执行命令/API 模板**：产出的可执行指令格式（CLI 命令字符串 或 REST API JSON body）
+3. **指令模板**：产出的命令文本/REST API JSON body 格式（仅作为下游输入，不由 Model Compiler 执行）
 4. **成本估算公式**：预估 tokens 或 credits
 
 ## 可选项

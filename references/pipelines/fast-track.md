@@ -1,6 +1,6 @@
 # 快速管线 — Fast-Track Pipeline（3 阶段）
 
-> **定位**：标准管线的加速变体。合并阶段以减少轮次和审核次数。仍遵守宪法——Director 不跳过，产出写入 Project State JSON。
+> **定位**：标准管线的加速变体。合并阶段以减少轮次和审核次数。仍遵守宪法——Director 不跳过，产出写入 Project State JSON。详细责任及“编译与执行分离”边界见 `references/generation-boundaries.md`。
 > **适用条件**：1-2 场景 / 无角色设定 / 用户催快 / 已提供完整 brief。
 > **决策阈值**：满足 ≥2 条适用条件 → 自动激活快速管线。
 
@@ -64,7 +64,7 @@ conditions = [
 | **共享输入** | 3 个角色都只读 `director_notes.vision` + `project.*`。不读彼此产出 |
 | **冲突处理** | 若 Writer 说「亲密特写」而 DP 说「广角远景」→ Director 在审核时裁决，选其一，不改回 |
 | **独立性** | 遵循宪法原则 2：角色文件不互引，产出不互等 |
-| **工具调用** | Art Director 可在此阶段调用 `image_gen` 生成 moodboard（如果触发条件允许） |
+| **可选生图执行** | Art Director 可提出 moodboard 方案；只有用户确认且存在获授权的独立执行器时，才在路由/编译边界外运行 `image_gen`。模型路由本身不调用生成服务 |
 
 ---
 
@@ -98,7 +98,7 @@ conditions = [
 | Phase 2-4 关系 | 串行，各审一次 | 合并，并行产出，审一次 |
 | 修改轮数上限 | 2 轮 | 1 轮 |
 | 分镜 panel 数/场景 | 1-3 个 | 1-2 个 |
-| 调用 image_gen | 可选（Phase 3 + Phase 6） | 仅阶段 A 一次 |
+| 图片生成执行 | 可选；须独立授权与用户确认 | 可选；须独立授权与用户确认 |
 | 导出文件 | HTML + Excel 双格式 | 默认仅 JSON，用户要时再导出 |
 | 适用场景 | 复杂项目 | 简单需求 |
 | Director 参与度 | 每个阶段审核 | 3 次审核（Phase 1 + 阶段 A + 阶段 B） |
