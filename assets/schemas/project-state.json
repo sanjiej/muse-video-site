@@ -513,7 +513,7 @@
     },
     "image_gen": {
       "type": "object",
-      "description": "生图模型选择与生成配置（批次 D / v0.32.0；optional）— Phase 3.5 步骤 0 选定，Phase 6/7 复用；路由与适配见 references/image-gen-routing.md。target_model 为自由字符串（不设 enum，解耦）。",
+      "description": "生图模型选择与参数配置（路由不执行生成；独立执行器如获授权可消费此配置；批次 D / v0.32.0；optional）— Phase 3.5 步骤 0 选定，Phase 6/7 复用；路由与适配见 references/image-gen-routing.md。target_model 为自由字符串（不设 enum，解耦）。",
       "properties": {
         "target_model": { "type": "string", "description": "选定生图模型/工具标识（如 'doubao-seedream-4-5-251128' / 'comfyui-flux-ipadapter'）" },
         "_meta": {
@@ -528,7 +528,7 @@
     },
     "audio_gen": {
       "type": "object",
-      "description": "音频生成配置与音轨清单（批次 F3 / v0.35.0；optional）——Phase 5 末尾选定音频路线（route），Phase 7.5 编译消费；音乐/配音模型路由与适配见 references/audio-gen-routing.md。执行边界＝仅编译指令（不代生成）。音轨文件登记顶层 file_registry（asset_type: \"audio\"）。",
+      "description": "音频路线/参数配置与已登记音轨清单（路由与编译器不代生成；批次 F3 / v0.35.0；optional）——Phase 5 末尾选定音频路线（route），Phase 7.5 编译消费；音乐/配音模型路由与适配见 references/audio-gen-routing.md。执行边界＝仅编译指令（不代生成）。音轨文件登记顶层 file_registry（asset_type: \"audio\"）。",
       "properties": {
         "route": { "type": "string", "enum": ["native", "external", "mixed", "none"], "description": "音频路线：native 视频模型原生音画同步（Seedance --generate-audio）/ external 外部生成（音乐模型 + TTS）/ mixed 混合（分工见 _meta.selection_note）/ none 无音频" },
         "music": {
@@ -565,7 +565,7 @@
     },
     "model_compilation": {
       "type": "object",
-      "description": "Model Compiler output — Phase 7.5. Compiles Creative Package into model-specific execution instructions. Read-only consumer of upstream data. Does not execute network requests.",
+      "description": "Model Compiler output — Phase 7.5. Compiles Creative Package into model-specific instruction text (CLI/API payload); read-only consumer of upstream data. Compilation does not run commands, execute network requests, or generate media. Actual execution belongs to a separately authorized downstream executor.",
       "properties": {
         "_meta": {
           "type": "object",

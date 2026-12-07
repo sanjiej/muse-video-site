@@ -2,7 +2,7 @@
 
 > **定位**：这是完整创作流程的调度表。它定义 WHEN 激活哪个角色、产出什么、谁来审核——不定义 HOW（HOW 在 references/roles/ 中）。
 > **适用**：多场景项目 / 有角色设定 / 需要深度策划 / 用户未明确要求加速。
-> **宪法约束**：每阶段 ≤2 轮修改 loop，Director 是唯一审核人，所有角色产出写入 Project State JSON。
+> **宪法约束**：每阶段 ≤2 轮修改 loop，Director 是唯一审核人，所有角色产出写入 Project State JSON。生成链路职责与边界裁决见 `references/generation-boundaries.md`：编译与执行分离。
 
 ---
 
@@ -12,12 +12,12 @@
 Phase 1: 需求沟通          → Director 访谈用户，确定基础参数
 Phase 2: 内容梳理          → Writer 生成叙事结构，Director 审核
 Phase 3: 视觉开发          → Art Director 定色调/风格/场景搭建，Director 审核
-Phase 3.5: 风格定样          → 先选生图模型（见 references/image-gen-routing.md）→ image_gen 生成场景 moodboard + 角色概念图，用户看图确认（条件性子阶段）
+Phase 3.5: 风格定样          → 路由选择生图模型（见 references/image-gen-routing.md）→ 如获授权，独立执行器调用 image_gen 生成场景 moodboard + 角色概念图，用户看图确认（条件性子阶段）
 Phase 4: 脚本              → Writer→DP→Director 链式产出，含镜头语言
 Phase 5: 声音方向          → Sound Designer 定配乐/音效/旁白基调
-Phase 6: 分镜              → Storyboard 组装 + 生图（注入参考图 → 登记 file_registry）→ Director 审核
+Phase 6: 分镜              → Storyboard 组装 +（可选、经确认的独立生图执行）→ 成功产物登记 file_registry → Director 审核
 Phase 7: 组装+调优         → prompt_assembler.py 产出 Creative Pack → HTML storyboard 确认门禁
-Phase 7.5: 模型编译        → Model Compiler 编译为模型调用指令（仅 Seedance 2.0）
+Phase 7.5: 模型编译        → Model Compiler 只编译模型调用指令，不执行指令或生成媒体（仅 Seedance 2.0）
 Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（不执行）
 ```
 
@@ -124,7 +124,7 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
 2. 如用户提到案例 → 加载对应案例的色彩/美术段
 3. Art Director 产出色调方案（含 hex 值）、风格方向、情绪参考
 3b. Art Director 为每个场景产 scene_composition：空间布局 / 核心道具 / 视觉重心 / 深度策略（通用，不限场景类型）
-4. 可选：生成 moodboard 参考图——首次生成前先选生图模型（`references/image-gen-routing.md` §生图模型选择）；可注入场景参考图；产物登记规则见 Phase 3.5 步骤 3.5
+4. 可选：准备 moodboard 生成方案——首次生成前由 `image-gen-routing.md` 选定模型与参数；只有用户确认且有获授权的独立执行工具时，才在编译边界外执行生图。路由本身不调用工具；实际产物登记规则见 Phase 3.5 步骤 3.5
 5. Director 审核：色调是否匹配 vision？风格是否冲突？场景空间是否合理、视觉重心是否清晰？
    - 如有角色需求，额外检查：characters[] 的视觉翻译是否忠于 character_bible[].identity（例：character_bible 说「内敛克制」，AD 不应给亮色暴露服装）
    - **Approve** → 进入 Phase 4
@@ -137,7 +137,7 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
 
 | 维度 | 内容 |
 |------|------|
-| **激活条件** | 生图能力可用（按 `references/image-gen-routing.md` 完成模型选择）。不可用则跳过，显式记录 `style_sample.skipped: true, reason: "no image_gen available"` |
+| **激活条件** | 生图执行器可用且已获授权（模型选择按 `references/image-gen-routing.md` 完成）；路由只选型、不执行。不可用则跳过，显式记录 `style_sample.skipped: true, reason: "no image_gen available"` |
 | **触发条件** | Phase 3 Director 审核通过 |
 | **输入** | visual_dev.palette[], visual_dev.style_direction, visual_dev.style_refs[], visual_dev.scene_composition[], visual_dev.characters[]（如有角色） |
 | **产出** | style_sample.scenes[]（2-3 张场景 moodboard），style_sample.characters[]（如有角色，每角色 1-2 张概念图），style_sample.user_decision（approved / revise / skipped） |
@@ -152,16 +152,16 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
    - 必选：开场场景（定调）
    - 必选：情绪转折/高潮场景（验证 mood→visual_cause 映射）
    - 可选：结尾场景（验证全局一致性）
-2. **生成场景 moodboard**：按选定模型生成，每场景 1 张（**注入该场景的实景参考图**——file_registry 中该场景 role=reference_image 条目；注入规则见 `references/image-gen-routing.md`）
+2. **独立生图执行步骤：场景 moodboard**：在路由模块以外，用户确认且已获授权的执行器按选定模型生成，每场景 1 张（注入该场景实景参考图；路由文件只定义注入规范，不执行调用）
    - prompt 来源：style_direction 关键词 + palette hex 描述 + visual_cause + spatial_layout 概要
    - 图片附带色板叠加信息（hex 值标注）
-3. **如有角色 → 生成角色概念图**（仅当 has_characters = true 且 characters[] 非空）
+3. **独立生图执行步骤：如有角色则生成概念图**（仅当 has_characters = true 且 characters[] 非空；须与步骤 2 一样满足执行器授权及用户确认）
    - 每角色 2 张：面部肖像（face_features + distinguishing_marks）+ 全身造型（height_build + wardrobe + silhouette）
    - prompt 使用与场景相同的 palette + style_direction——验证角色与场景的色彩一致性
    - **注入该角色的用户参考照片**（file_registry 角色锚条目；无照片 → 纯文字生成）
    - **资产化形式（批次 F1）**：门禁（步骤 0.5）选定该角色 → 补充生成**三视图**（正面/侧面/背面，或 面部+全身+特征 拼版）作为资产代表图（canonical），登记见步骤 3.5
 3b. **如有产品主体（门禁选定）→ 生成产品资产图**（批次 F1）：三视图、顶视图等（用户提供产品素材优先；无 → 生成）；登记见步骤 3.5
-3.5 **【产物登记 — 原子动作】** 生成成功后：图片保存到 `projects/<name>/frames/` → 登记顶层 `file_registry`：
+3.5 **【产物登记 — 仅限成功执行后】** 独立执行器返回并核验生成成功后：图片保存到 `projects/<name>/frames/` → 登记顶层 `file_registry`：
    - 场景 moodboard → `mood_sc<scene_id>`（role: "reference_image"；source: "generated"；file_id: "PENDING"）
    - 角色概念图 → `char_<character_id>_concept`（role: "reference_image"；分配优先级：用户原照 > 概念图）
    - **资产化产物（批次 F1）**：三视图 → `char_<character_id>_3view`；产品资产图 → `prod_<slug>_<视图>`（如 `_3view` / `_top`）——均 role: "reference_image"、source: "generated"，并追加 `asset` 键（`{asset_type: "character"|"product", asset_id: "char_<character_id>"|"prod_<slug>", is_canonical: …}`）。**canonical 规则**：资产已有用户原照 → 原照条目补 `is_canonical: true`（生成图仅作补充，不得顶替原照充当 image_ref）；无原照 → 三视图/资产图 `is_canonical: true`
@@ -289,11 +289,11 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
    - 限流纪律：≤10 次 API 调用/管线 + 同关键词 1h 缓存；超限不阻塞，降级为提示
    - 未命中 → 提示用户提供照片，或 AI 生成 moodboard 代替（⚠️ 可能与实景存在偏差）
 5. **【显式确认：分镜图生成】** 向用户展示已组装的分镜面板摘要（panel 数量 / 关键画面描述 / 镜头参数）。
-   询问用户：「是否调用 image_gen 为关键分镜面板生成参考图？（生成后 Phase 7 的 HTML storyboard 将包含实际画面预览）」
-   - 选择「**生成**」→ 为 storyboard 中标记为 `layout: "wide"` 或 `"establishing"` 的 panel 生成配图（生成时注入参考图：角色 panel ← 角色锚 + 场景 refs；空镜 ← 场景 refs）
+   询问用户：「是否进入独立的 image_gen 执行步骤，为关键分镜面板生成参考图？（须有可用且获授权的工具；路由只选型、不生成）」
+   - 选择「**生成**」→ 如有获授权的独立执行器，为标记为 `layout: "wide"` 或 `"establishing"` 的 panel 执行配图（调用在编译/路由边界之外；执行时可注入角色锚 + 场景 refs）
    - 选择「**跳过**」→ 继续。Phase 7 HTML storyboard 将使用文字占位符
    - 提示：如跳过，Phase 7 确认时仍可返回本步骤定向重生成（不丢失已确认的剧本和分镜结构）
-5b. **【产物登记 — 原子动作，不可跳过】** 每个生成成功的 panel 图：保存/改名到 `projects/<name>/frames/` → 写入 `storyboard[panel].generated_url`（本地相对路径）→ **登记顶层 `file_registry`**：`first_frame_p<panel_id>`（role: "first_frame"；source: "generated"；file_id: "PENDING"）→ 记录注入的参考图逻辑名到 `storyboard[panel].refs_used` → 追加 `asset` 键（批次 F1）：`{asset_type: "key_shot", asset_id: "shot_p<panel_id>", is_canonical: true}`（关键分镜资产）
+5b. **【产物登记 — 仅在实际生成成功后不可跳过】** 独立执行器返回并核验每个 panel 图后：保存/改名到 `projects/<name>/frames/` → 写入 `storyboard[panel].generated_url`（本地相对路径）→ **登记顶层 `file_registry`**：`first_frame_p<panel_id>`（role: "first_frame"；source: "generated"；file_id: "PENDING"）→ 记录注入的参考图逻辑名到 `storyboard[panel].refs_used` → 追加 `asset` 键（批次 F1）：`{asset_type: "key_shot", asset_id: "shot_p<panel_id>", is_canonical: true}`（关键分镜资产）
 6. Director 审核：分镜是否讲清楚了故事？画面构图是否一致？
    - **Approve** → 进入 Phase 7
    - **Revise** → 调整 panel 描述/prompt
@@ -397,10 +397,10 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
 
 | 维度 | 内容 |
 |------|------|
-| **激活角色** | Model Compiler |
+| **激活角色** | Model Compiler（只编译指令，不执行媒体生成） |
 | **触发条件** | Phase 7 Creative Package 完成 + Director 确认 |
 | **输入** | Project State（script + subtitles + cinematography + visual_dev + sound + storyboard + audio_gen（如有）） |
-| **产出** | model_compilation JSON（编译后的模型调用指令 + 字幕合成 spec + 音频生成指引（如有）） |
+| **产出** | model_compilation JSON（调用指令文本 + 字幕合成 spec + 音频生成指引（如有）；不是实际媒体或执行回执） |
 | **Director 审核** | 可选 — 编译器产出为确定性转换。用户可选择「信任编译器」跳过审查，或逐镜检查 prompt_trace |
 | **Loop 规则** | 不适用 — 编译为确定性转换，无创意判断。如用户对编译结果不满意 → 调整上游 Phase 3/4/5/6 产出后重新编译 |
 
@@ -410,14 +410,14 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
 2. 读取 Project State 中所有相关字段（见 model-compiler.md §输入）
 3. 检测 `target_model`（子步骤 6.5 选定）→ 跳转对应适配章节（当前仅 Seedance 2.0）
 4. 按编译规则逐镜生成 `model_compilation.shots[]`：
-   a. 六段式 prompt 编译（含 Narrative Anchor 保留规则）
+   a. 六段式 prompt 编译（含 Narrative Anchor 保留规则；只转换内容，不调用模型）
    b. 镜头运动术语翻译（双层查表：默认映射 + 场景覆盖 + movement_language 消歧）
    c. 5 槽分配（三套策略自动选择：character_driven / product_driven / graphic_driven）
-   d. arkcli 命令生成（Windows 安全路径：Files API file_id + --extra-body，不用 --input @本地文件）
+   d. 生成 arkcli 命令文本（Windows 安全路径：Files API file_id + --extra-body，不用 --input @本地文件；不运行该命令）
    e. 质量标记（GOOD / DEGRADED / INSUFFICIENT）+ 成本估算
    f. 多模态引用解析（image_refs + first_frame_ref——细则见 `references/model-compiler.md` §多模态引用映射）
    g. 字幕合成 spec（顶层 subtitles[] → `model_compilation.subtitles`；时间轴按 shots 名义时长累计；字幕不进 video prompt——见 §字幕合成 spec）
-   h. 音频编译（批次 F3）：按 `audio_gen.route` 分支——native → 命令含 `--generate-audio`（已有）；external / mixed → 编译「音频生成指令 + 对轨指引」（音乐段落切分 / TTS 参数 / 素材关键词——见 §音频编译）；none → 跳过
+   h. 音频指令编译（批次 F3）：按 `audio_gen.route` 分支——native → 输出含 `--generate-audio` 的命令文本（不运行）；external / mixed → 编译「音频生成指令 + 对轨指引」（音乐段落切分 / TTS 参数 / 素材关键词）；none → 跳过。任何分支都不由 Model Compiler 生成音频
 5. 构建 video_ref 镜头链（`model_compilation.shot_chain`）
 6. 运行干跑验证清单（见 model-compiler.md §干跑验证清单）
 7. 输出编译摘要 + **导出编译预览 HTML**：
@@ -425,7 +425,7 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
    - 向用户展示：HTML 路径 + 摘要（目标模型 / 总时长 / 预估成本 / 质量标记）
 7b. **【音频模型引导询问 — 批次 F3】**（仅 route = external / mixed）编译完成后，按 `references/audio-gen-routing.md` 询问并引导用户选定音乐与配音模型（首批音乐适配：MiniMax Music 3.0；配音规划：火山方舟——专项待开）；选择写入 `audio_gen.music.target_model` / `audio_gen.voice.target_tool`
 
-8. **【用户二次确认 — 基于编译预览 HTML】**
+8. **【用户二次确认 — 基于编译预览 HTML】** 此确认仅批准编译指令供后续使用，不表示命令已运行或媒体已生成。
    核对：编译后 prompt（六段式）/ 参考图映射（image_ref ↔ file_registry）/ arkcli 命令 / 成本估算 / 字幕 spec（如有）。
    - **确认** → 批准 `model_compilation._meta.director_approved = true`（「信任编译器」可直接确认）
    - **不满意** → 返回上游 Phase 调整后重新编译（原「逐镜检查 prompt_trace」并入本步核对范围）
@@ -478,7 +478,7 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
 | DP | — | — | — | — | 🟢 产出 | — | — | — | — | — |
 | Sound Designer | — | — | — | — | — | 🟢 产出 | — | — | — | — |
 | VFX | — | — | — | — | — | — | 🟢 产出 | — | — | — |
-| Model Compiler | — | — | — | — | — | — | — | — | 🟢 执行 | — |
+| Model Compiler | — | — | — | — | — | — | — | — | 🟢 编译指令（不执行） | — |
 | Tool Guide | — | — | — | — | — | — | — | — | — | 🔵 预留 |
 
 🟢 = 执行/产出 &nbsp;&nbsp; 🟡 = 审核 &nbsp;&nbsp; — = 不激活
@@ -492,7 +492,7 @@ Phase 8: 下游工具引导      → 【预留】工具选择与费用预估（�
 - Phase 5 可读取 Phase 4 的完整产出（声音需知道每个场景的情绪）
 - Phase 6 读取全部前置产出（集成点）
 - VFX 在 Phase 6 被激活，其标注叠加到分镜 panel 上
-- Phase 7.5 读取 Phase 3/4/5/6 的全部产出，不修改任何上游字段
+- Phase 7.5 读取 Phase 3/4/5/6 的全部产出，不修改任何上游字段；只生成指令/规格，不执行模型调用或生成媒体
 - Phase 7.5 的 first_frame_ref 依赖 Phase 6 步骤 5b 的登记（file_registry `first_frame_p<panel_id>`）；未登记的 shot → 干跑警告
 - Phase 7 确认门禁支持返回 Phase 6 步骤 5（定向重生成，选项 C）或回退 Phase 3/4（完整回退，选项 D）。回退时执行「保留式」——未受影响部分不丢弃
 - Phase 8 预留读取 `model_compilation` JSON → 引导用户选择下游工具（不执行）
